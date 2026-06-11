@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高雄市管樂團 策略管理研究</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;background:#dedad4;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+
+.deck{width:100vw;height:100vh;display:flex;flex-direction:column}
+.slides-viewport{flex:1;overflow:hidden;position:relative}
+.slide{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:none;flex-direction:column;
+  background:#fff;
+  opacity:0;transition:opacity .35s ease
+}
+.slide.active{display:flex;opacity:1}
+.slide.prev{display:flex;opacity:0}
+
+.nav{
+  height:52px;background:#eeecea;border-top:0.5px solid #dedad4;display:flex;align-items:center;
+  justify-content:space-between;padding:0 24px;flex-shrink:0
+}
+.nav-left{display:flex;align-items:center;gap:16px}
+.nav-title{color:#888;font-size:13px;letter-spacing:.03em}
+.nav-counter{color:#bbb;font-size:12px}
+.nav-btns{display:flex;gap:8px}
+.nav-btns button{
+  background:transparent;border:0.5px solid #ccc;color:#555;
+  padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px;
+  transition:background .15s
+}
+.nav-btns button:hover{background:#e4e2de}
+.nav-btns button:disabled{opacity:.3;cursor:default}
+.progress{height:2px;background:#dedad4;flex-shrink:0}
+.progress-bar{height:100%;background:#D85A30;transition:width .3s ease}
+
+/* ─── SLIDE LAYOUTS ─── */
+.s-cover{
+  background:#f8f7f4;color:#111;
+  justify-content:center;align-items:flex-start;
+  padding:0 10%
+}
+.s-cover .eyebrow{font-size:clamp(11px,1.2vw,13px);letter-spacing:.12em;color:#aaa;text-transform:uppercase;margin-bottom:1.2rem}
+.s-cover h1{font-size:clamp(32px,4.5vw,56px);font-weight:500;line-height:1.15;color:#111;margin-bottom:1rem;max-width:70%}
+.s-cover .sub{font-size:clamp(14px,1.5vw,17px);color:#666;max-width:55%;line-height:1.7;margin-bottom:2.5rem}
+.s-cover .meta{display:flex;gap:32px}
+.s-cover .meta-item{font-size:clamp(12px,1.1vw,13px);color:#555}
+.s-cover .meta-item span{color:#aaa;display:block;font-size:11px;margin-bottom:2px}
+.cover-accent{position:absolute;right:0;top:0;width:38%;height:100%;background:#eeecea;border-left:0.5px solid #dedad4;display:flex;flex-direction:column;justify-content:center;padding:5%}
+.cover-accent .step{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.cover-accent .step-num{width:28px;height:28px;border-radius:50%;background:#D85A30;color:#fff;font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cover-accent .step-txt{font-size:clamp(12px,1.2vw,13px);color:#666;line-height:1.5}
+
+.s-section{
+  background:#f8f7f4;color:#111;
+  justify-content:center;align-items:flex-start;padding:0 10%
+}
+.s-section .step-badge{
+  font-size:clamp(11px,1.1vw,12px);letter-spacing:.1em;color:#D85A30;
+  text-transform:uppercase;margin-bottom:1rem;font-weight:500
+}
+.s-section h2{font-size:clamp(28px,4vw,50px);font-weight:500;color:#111;line-height:1.2;margin-bottom:1.2rem;max-width:65%}
+.s-section .desc{font-size:clamp(13px,1.4vw,15px);color:#888;max-width:50%;line-height:1.8}
+
+.s-content{padding:5% 6%;overflow:hidden}
+.s-content .slide-header{margin-bottom:3%}
+.s-content .slide-tag{font-size:11px;letter-spacing:.1em;color:#D85A30;text-transform:uppercase;font-weight:500;margin-bottom:6px}
+.s-content h3{font-size:clamp(18px,2.2vw,26px);font-weight:500;color:#111;line-height:1.3}
+.s-content .sub-head{font-size:clamp(12px,1.2vw,14px);color:#888;margin-top:4px}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:3%;height:calc(100% - 80px)}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2%;height:calc(100% - 80px)}
+.two-thirds{display:grid;grid-template-columns:2fr 1fr;gap:3%;height:calc(100% - 80px)}
+.one-third{display:grid;grid-template-columns:1fr 2fr;gap:3%;height:calc(100% - 80px)}
+
+.card{background:#f8f7f4;border-radius:10px;padding:5% 6%;overflow:hidden}
+.card-white{background:#fff;border:0.5px solid #e0ddd6;border-radius:10px;padding:5% 6%;overflow:hidden}
+.card h4{font-size:clamp(13px,1.4vw,16px);font-weight:500;color:#111;margin-bottom:6%}
+.card p,.card li{font-size:clamp(11px,1.1vw,13px);color:#555;line-height:1.7}
+.card ul{list-style:none;padding:0}
+.card ul li{padding:4px 0;border-bottom:0.5px solid #e8e5e0;display:flex;align-items:flex-start;gap:8px}
+.card ul li::before{content:"–";color:#D85A30;flex-shrink:0;margin-top:1px}
+
+.tag{display:inline-block;font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;margin-bottom:8px}
+.tag-blue{background:#E6F1FB;color:#0C447C}
+.tag-teal{background:#E1F5EE;color:#085041}
+.tag-amber{background:#FAEEDA;color:#633806}
+.tag-coral{background:#FAECE7;color:#712B13}
+.tag-red{background:#FCEBEB;color:#791F1F}
+.tag-green{background:#EAF3DE;color:#27500A}
+
+.kv-row{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:0.5px solid #e8e5e0;font-size:clamp(11px,1.1vw,13px)}
+.kv-row:last-child{border-bottom:none}
+.kv-key{color:#888}
+.kv-val{font-weight:500;color:#111}
+
+.metric{background:#f8f7f4;border-radius:8px;padding:4% 5%}
+.metric .m-label{font-size:11px;color:#888;margin-bottom:4px}
+.metric .m-val{font-size:clamp(20px,2.5vw,30px);font-weight:500;color:#111}
+.metric .m-sub{font-size:11px;color:#aaa;margin-top:2px}
+
+.swot-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2%;height:100%}
+.swot-cell{border-radius:10px;padding:4% 5%;overflow:hidden}
+.swot-cell h4{font-size:clamp(12px,1.3vw,14px);font-weight:500;margin-bottom:8px}
+.swot-cell ul{list-style:none;padding:0}
+.swot-cell li{font-size:clamp(10px,1vw,12px);line-height:1.6;color:#555;padding:2px 0;display:flex;gap:6px;align-items:flex-start}
+.swot-cell li::before{content:"·";flex-shrink:0;font-weight:700;margin-top:1px}
+.sw-s{background:#E6F1FB}.sw-s h4{color:#0C447C}.sw-s li::before{color:#185FA5}
+.sw-w{background:#FAECE7}.sw-w h4{color:#712B13}.sw-w li::before{color:#993C1D}
+.sw-o{background:#E1F5EE}.sw-o h4{color:#085041}.sw-o li::before{color:#0F6E56}
+.sw-t{background:#FAEEDA}.sw-t h4{color:#633806}.sw-t li::before{color:#854F0B}
+
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:16px;align-items:flex-start;padding:8px 0;border-bottom:0.5px solid #eee}
+.tl-item:last-child{border-bottom:none}
+.tl-year{font-size:clamp(11px,1.1vw,13px);font-weight:500;color:#D85A30;min-width:48px;flex-shrink:0;padding-top:2px}
+.tl-text{font-size:clamp(11px,1.1vw,12px);color:#555;line-height:1.6}
+
+.bar-row{margin-bottom:10px}
+.bar-label-row{display:flex;justify-content:space-between;font-size:11px;color:#888;margin-bottom:3px}
+.bar-track{height:8px;background:#f0ede8;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .6s ease}
+
+.insight{background:#eeecea;border-radius:10px;padding:5% 6%;border:0.5px solid #dedad4}
+.insight p{font-size:clamp(12px,1.2vw,14px);color:#666;line-height:1.8}
+.insight strong{color:#111;font-weight:500}
+
+.org-box{background:#f8f7f4;border-radius:8px;padding:3% 4%;text-align:center}
+.org-box .ob-name{font-size:clamp(11px,1.1vw,13px);font-weight:500;color:#111}
+.org-box .ob-sub{font-size:10px;color:#999;margin-top:2px}
+.org-row{display:flex;gap:2%;justify-content:center;margin-bottom:2%}
+
+.footnote{font-size:10px;color:#bbb;margin-top:auto;padding-top:8px}
+
+.chart-legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#666}
+.leg-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<div class="deck">
+<div class="progress"><div class="progress-bar" id="prog"></div></div>
+<div class="slides-viewport" id="viewport">
+
+<!-- ══════════════════════════════════════
+     SLIDE 1 — COVER
+══════════════════════════════════════ -->
+<div class="slide s-cover active" style="position:relative">
+  <div style="position:relative;z-index:2;padding:0 10%;display:flex;flex-direction:column;justify-content:center;height:100%;max-width:62%">
+    <div class="eyebrow">策略管理個案研究</div>
+    <h1>高雄市管樂團<br>策略管理之研究</h1>
+    <div class="sub">以 Strategic Assessment 六步驟框架分析<br>KCWO 的資金結構、競爭環境與策略方向</div>
+    <div class="meta">
+      <div class="meta-item"><span>研究對象</span>高雄市管樂團 KCWO</div>
+      <div class="meta-item"><span>參考資料</span>kcwo2012.com · kpcaf.org.tw</div>
+      <div class="meta-item"><span>年份</span>2026</div>
+    </div>
+  </div>
+  <div class="cover-accent">
+    <div style="font-size:11px;letter-spacing:.1em;color:#aaa;text-transform:uppercase;margin-bottom:20px">報告架構</div>
+    <div class="step"><div class="step-num">1</div><div class="step-txt">組織宗旨與願景<br><span style="color:#555;font-size:11px">使命 · 三大目標 · 里程碑</span></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-txt">局勢分析<br><span style="color:#555;font-size:11px">PEST · 競爭者 · SWOT</span></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-txt">策略性方向<br><span style="color:#555;font-size:11px">四條主軸</span></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-txt">意外與限制<br><span style="color:#555;font-size:11px">結構性約束</span></div></div>
+    <div class="step"><div class="step-num">5</div><div class="step-txt">策略性議題<br><span style="color:#555;font-size:11px">五大核心問題</span></div></div>
+    <div class="step"><div class="step-num">6</div><div class="step-txt">策略性行動<br><span style="color:#555;font-size:11px">六項具體方向</span></div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 2 — STEP 1 SECTION
+══════════════════════════════════════ -->
+<div class="slide s-section">
+  <div style="position:relative;z-index:2">
+    <div class="step-badge">Step 1</div>
+    <h2>組織宗旨<br>與願景</h2>
+    <div class="desc">了解 KCWO 的核心使命、三大目標與組織定位，作為後續策略分析的基準點</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 3 — MISSION & VISION
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 1 · 宗旨與願景</div>
+    <h3>使命 · 願景 · 三大目標</h3>
+  </div>
+  <div class="two-col">
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card">
+        <h4>使命</h4>
+        <p>帶給愛樂者優質音樂，推廣精緻管樂藝術。成立於 2012 年，由南部各縣市優秀管樂教師自發組成，為完全民間自資運作的職業管樂團體。</p>
+      </div>
+      <div class="card">
+        <h4>願景</h4>
+        <p>成為國內最優質、讓國際能看見的臺灣管樂團隊——以高雄為根基，向全國乃至國際舞台延伸品牌影響力。</p>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card" style="flex:1">
+        <h4>三大目標</h4>
+        <ul>
+          <li>品味塑造——持續提升演奏品質，讓管樂成為生活美學的一部分</li>
+          <li>榮耀創造——以高雄為名，在競賽、評鑑與演出市場累積認可</li>
+          <li>社會關照——投入弱勢社區音樂教育，推動文化平權理念</li>
+        </ul>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2%">
+        <div class="metric"><div class="m-label">成立年份</div><div class="m-val">2012</div><div class="m-sub">民間自組</div></div>
+        <div class="metric"><div class="m-label">團員規模</div><div class="m-val">50+</div><div class="m-sub">南部各縣市</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 4 — MILESTONES
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 1 · 組織沿革</div>
+    <h3>重要里程碑</h3>
+  </div>
+  <div class="two-col">
+    <div class="card" style="height:100%">
+      <h4>演出與認證</h4>
+      <div class="timeline">
+        <div class="tl-item"><span class="tl-year">2013–14</span><span class="tl-text">連續兩年入選高雄市傑出演藝團隊</span></div>
+        <div class="tl-item"><span class="tl-year">2015–17</span><span class="tl-text">連續三年入選文化部演藝團隊分級獎助計畫</span></div>
+        <div class="tl-item"><span class="tl-year">2017</span><span class="tl-text">發行全台首張以管樂呈現臺灣歌謠的原創專輯《臺灣新聲音》</span></div>
+        <div class="tl-item"><span class="tl-year">2018</span><span class="tl-text">入選國藝會演藝團隊分級獎助專案</span></div>
+        <div class="tl-item"><span class="tl-year">2019–25</span><span class="tl-text">連續入選國藝會 Taiwan Top 品牌團隊</span></div>
+        <div class="tl-item"><span class="tl-year">2022</span><span class="tl-text">入選高雄市藝術教育貢獻獎績優團體</span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card" style="flex:1">
+        <h4>教育業務架構</h4>
+        <ul>
+          <li>扎根音樂會——邀請小學生在正式場館體驗音樂會</li>
+          <li>音樂翻轉計畫——以前鎮區為起點，提供弱勢家庭音樂資源</li>
+          <li>音樂腳印計畫——走進高雄每間學校的校園巡演</li>
+          <li>藝術教育課程——正式藝術教育課程</li>
+          <li>藝術教育 ON LINE——線上管樂學習平台</li>
+        </ul>
+      </div>
+      <div class="insight">
+        <p><strong>民間發起的社會樂團</strong>——這是 KCWO 最清晰的定位：既有專業演奏的藝術底氣，又有深入偏鄉教育的社會責任感。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 5 — STEP 2 SECTION
+══════════════════════════════════════ -->
+<div class="slide s-section">
+  <div>
+    <div class="step-badge">Step 2</div>
+    <h2>局勢分析<br>Situational Assessment</h2>
+    <div class="desc">外部環境 PEST 分析、四大競爭者比較（資金結構 × 地域競爭），以及 SWOT 矩陣</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 6 — PEST
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 2 · 外部環境</div>
+    <h3>PEST 分析</h3>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:2%;height:calc(100% - 80px)">
+    <div class="card">
+      <div class="tag tag-blue">政治／法規</div>
+      <h4 style="font-size:13px;margin-bottom:8px">補助與政策</h4>
+      <ul>
+        <li>國藝會 Taiwan Top 認證制度</li>
+        <li>青年文化幣政策降低年輕族群進場門檻</li>
+        <li>文化平權政策與 KCWO 翻轉計畫高度契合</li>
+        <li>補助申請程序繁複，行政成本高</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="tag tag-amber">經濟</div>
+      <h4 style="font-size:13px;margin-bottom:8px">財務結構</h4>
+      <ul>
+        <li>完全民間自籌，無政府常態預算</li>
+        <li>票房＋補助為主要收入結構</li>
+        <li>LINE Pay 個人捐款機制已建立</li>
+        <li>缺乏制度化企業贊助體系</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="tag tag-teal">社會／教育</div>
+      <h4 style="font-size:13px;margin-bottom:8px">文化環境</h4>
+      <ul>
+        <li>台灣管樂普及化程度持續提升</li>
+        <li>校園管樂團數量多，場次需求穩定</li>
+        <li>衛武營落成提升南部藝文水準</li>
+        <li>觀眾老化論述在管樂場域缺乏實證支持</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="tag tag-coral">科技</div>
+      <h4 style="font-size:13px;margin-bottom:8px">數位轉型</h4>
+      <ul>
+        <li>串流媒體壓縮傳統演出排他性</li>
+        <li>短影音具備高曝光效益</li>
+        <li>藝術教育 ON LINE 已建立，但尚無商業化</li>
+        <li>社群媒體行銷潛力未完全發揮</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 7 — COMPETITOR OVERVIEW
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 2 · 競爭者分析</div>
+    <h3>四大樂團——類型與基本輪廓</h3>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:2%;height:calc(100% - 80px)">
+    <div class="card-white" style="display:flex;flex-direction:column;gap:3%">
+      <div>
+        <div class="tag tag-blue">公立市府</div>
+        <div style="font-size:16px;font-weight:500;color:#111;margin-bottom:2px">高雄市交響樂團</div>
+        <div style="font-size:12px;color:#aaa">KSO · 高雄</div>
+      </div>
+      <div class="kv-row"><span class="kv-key">成立</span><span class="kv-val">1981</span></div>
+      <div class="kv-row"><span class="kv-key">類型</span><span class="kv-val">交響樂</span></div>
+      <div class="kv-row"><span class="kv-key">主場</span><span class="kv-val">衛武營</span></div>
+      <div class="kv-row"><span class="kv-key">年度預算</span><span class="kv-val">約 1.79 億*</span></div>
+      <div class="kv-row"><span class="kv-key">資金來源</span><span class="kv-val">市府預算</span></div>
+    </div>
+    <div class="card-white" style="display:flex;flex-direction:column;gap:3%">
+      <div>
+        <div class="tag tag-teal">企業財團</div>
+        <div style="font-size:16px;font-weight:500;color:#111;margin-bottom:2px">長榮交響樂團</div>
+        <div style="font-size:12px;color:#aaa">ESO · 台北</div>
+      </div>
+      <div class="kv-row"><span class="kv-key">成立</span><span class="kv-val">2001</span></div>
+      <div class="kv-row"><span class="kv-key">類型</span><span class="kv-val">交響樂</span></div>
+      <div class="kv-row"><span class="kv-key">主場</span><span class="kv-val">國家音樂廳</span></div>
+      <div class="kv-row"><span class="kv-key">規模</span><span class="kv-val">80+ 位團員</span></div>
+      <div class="kv-row"><span class="kv-key">資金來源</span><span class="kv-val">張榮發基金會</span></div>
+    </div>
+    <div class="card-white" style="display:flex;flex-direction:column;gap:3%">
+      <div>
+        <div class="tag tag-amber">商業民間</div>
+        <div style="font-size:16px;font-weight:500;color:#111;margin-bottom:2px">狂美交響管樂團</div>
+        <div style="font-size:12px;color:#aaa">ConBello · 桃園</div>
+      </div>
+      <div class="kv-row"><span class="kv-key">成立</span><span class="kv-val">2017</span></div>
+      <div class="kv-row"><span class="kv-key">類型</span><span class="kv-val">管樂</span></div>
+      <div class="kv-row"><span class="kv-key">主場</span><span class="kv-val">全台巡迴</span></div>
+      <div class="kv-row"><span class="kv-key">票房</span><span class="kv-val">兩廳院 4 年冠軍</span></div>
+      <div class="kv-row"><span class="kv-key">資金來源</span><span class="kv-val">票房為主</span></div>
+    </div>
+    <div class="card-white" style="display:flex;flex-direction:column;gap:3%;border:2px solid #EF9F27">
+      <div>
+        <div class="tag tag-amber">商業民間</div>
+        <div style="font-size:16px;font-weight:500;color:#111;margin-bottom:2px">高雄市管樂團</div>
+        <div style="font-size:12px;color:#aaa">KCWO · 高雄</div>
+      </div>
+      <div class="kv-row"><span class="kv-key">成立</span><span class="kv-val">2012</span></div>
+      <div class="kv-row"><span class="kv-key">類型</span><span class="kv-val">管樂</span></div>
+      <div class="kv-row"><span class="kv-key">主場</span><span class="kv-val">高雄各場館</span></div>
+      <div class="kv-row"><span class="kv-key">認證</span><span class="kv-val">Taiwan Top</span></div>
+      <div class="kv-row"><span class="kv-key">資金來源</span><span class="kv-val">票房＋補助</span></div>
+    </div>
+  </div>
+  <div class="footnote">* 含高市國與高市交，財團法人高雄市愛樂文化藝術基金會 114 年度法定預算</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 8 — FUNDING STRUCTURE CHART
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 2 · 競爭者分析</div>
+    <h3>資金來源結構比較</h3>
+    <div class="sub-head">四種截然不同的財務模型，直接影響財務穩定性與節目自主性</div>
+  </div>
+  <div class="two-col">
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="chart-legend">
+        <span class="leg-item"><span class="leg-dot" style="background:#185FA5"></span>政府預算</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#0F6E56"></span>財團基金會</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#BA7517"></span>票房收入</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#993C1D"></span>社會捐款</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#888780"></span>國藝會補助</span>
+        <span class="leg-item"><span class="leg-dot" style="background:#7F77DD"></span>合作演出</span>
+      </div>
+      <div style="position:relative;flex:1;min-height:200px">
+        <canvas id="fundChart" role="img" aria-label="四大樂團資金來源結構比較橫條圖">資金來源比較圖</canvas>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card" style="flex:1">
+        <h4>財務模型特徵</h4>
+        <ul>
+          <li>高市交——政府保障型，票房壓力低，節目需符合公共任務</li>
+          <li>長榮 ESO——企業保障型，財務獨立，可大量投入國際合作與知名指揮</li>
+          <li>狂美——純市場型，票房是生存必要條件，每季需製造話題</li>
+          <li>KCWO——混合型但缺乏大型後盾，每場票房結果都具實質意義</li>
+        </ul>
+      </div>
+      <div class="insight">
+        <p><strong>關鍵不對稱：</strong>高市交與長榮 ESO 的財務安全網使票房成敗影響有限；KCWO 則介於中間，補助提供基礎，但缺乏任何大規模財務緩衝。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 9 — REGIONAL COMPETITION
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 2 · 競爭者分析</div>
+    <h3>地域性競爭分析</h3>
+    <div class="sub-head">四個樂團的 base 分布在不同城市，形成既有地域保護、又有跨區競爭的格局</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:2%;height:calc(100% - 85px)">
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card" style="flex:1">
+        <div class="tag tag-blue">高市交 KSO</div>
+        <div style="font-size:11px;color:#888;margin-bottom:10px">高雄 · 衛武營</div>
+        <div class="bar-row"><div class="bar-label-row"><span>在地依賴度</span><span>85%</span></div><div class="bar-track"><div class="bar-fill" style="width:85%;background:#185FA5"></div></div></div>
+        <div class="bar-row"><div class="bar-label-row"><span>場館保障</span><span>90%</span></div><div class="bar-track"><div class="bar-fill" style="width:90%;background:#185FA5"></div></div></div>
+        <div class="bar-row"><div class="bar-label-row"><span>北部頻率</span><span>15%</span></div><div class="bar-track"><div class="bar-fill" style="width:15%;background:#85B7EB"></div></div></div>
+      </div>
+      <div class="card">
+        <p style="font-size:11px">對 KCWO 競爭強度：<strong style="color:#111">高</strong>——同城，觀眾高度重疊，搶同時段</p>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card" style="flex:1">
+        <div class="tag tag-teal">長榮 ESO</div>
+        <div style="font-size:11px;color:#888;margin-bottom:10px">台北 · 國家音樂廳</div>
+        <div class="bar-row"><div class="bar-label-row"><span>台北依賴度</span><span>70%</span></div><div class="bar-track"><div class="bar-fill" style="width:70%;background:#0F6E56"></div></div></div>
+        <div class="bar-row"><div class="bar-label-row"><span>場館保障</span><span>75%</span></div><div class="bar-track"><div class="bar-fill" style="width:75%;background:#0F6E56"></div></div></div>
+        <div class="bar-row"><div class="bar-label-row"><span>國際巡演</span><span>55%</span></div><div class="bar-track"><div class="bar-fill" style="width:55%;background:#5DCAA5"></div></div></div>
+      </div>
+      <div class="card">
+        <p style="font-size:11px">對 KCWO 競爭強度：<strong style="color:#111">低</strong>——地理隔離，偶爾南下反而帶動藝文氛圍</p>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card" style="flex:1">
+        <div class="tag tag-amber">狂美 ConBello</div>
+        <div style="font-size:11px;color:#888;margin-bottom:10px">桃園 · 全台巡迴</div>
+        <div class="bar-row"><div class="bar-label-row"><span>全台覆蓋</span><span>92%</span></div><div class="bar-track"><div class="bar-fill" style="width:92%;background:#BA7517"></div></div></div>
+        <div class="bar-row"><div class="bar-label-row"><span>高雄滲透</span><span>60%</span></div><div class="bar-track"><div class="bar-fill" style="width:60%;background:#EF9F27"></div></div></div>
+        <div class="bar-row"><div class="bar-label-row"><span>北部佔比</span><span>50%</span></div><div class="bar-track"><div class="bar-fill" style="width:50%;background:#BA7517"></div></div></div>
+      </div>
+      <div class="card">
+        <p style="font-size:11px">對 KCWO 競爭強度：<strong style="color:#111">中高</strong>——衛武營含固定場次，定期攻入高雄搶票</p>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card" style="flex:1">
+        <div class="tag tag-amber">KCWO</div>
+        <div style="font-size:11px;color:#888;margin-bottom:10px">高雄（前鎮）</div>
+        <div class="bar-row"><div class="bar-label-row"><span>在地依賴度</span><span>80%</span></div><div class="bar-track"><div class="bar-fill" style="width:80%;background:#BA7517"></div></div></div>
+        <div class="bar-row"><div class="bar-label-row"><span>場館保障</span><span>35%</span></div><div class="bar-track"><div class="bar-fill" style="width:35%;background:#BA7517"></div></div></div>
+        <div class="bar-row"><div class="bar-label-row"><span>北部頻率</span><span>20%</span></div><div class="bar-track"><div class="bar-fill" style="width:20%;background:#EF9F27"></div></div></div>
+      </div>
+      <div class="card">
+        <p style="font-size:11px">對 KCWO 競爭強度：<strong style="color:#111">（本體）</strong>——在地情感連結是對所有外來競爭者的核心差異化優勢</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 10 — ANIME CONCERT PHENOMENON
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 2 · 競爭者分析</div>
+    <h3>動畫音樂會現象——狂美的市場啟示</h3>
+  </div>
+  <div class="two-col">
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card" style="flex:1">
+        <h4>為何動畫音樂會能創造高票房</h4>
+        <ul>
+          <li>情感記憶的召喚——觀眾購票動機不只是聽音樂，更是重溫 IP 連結</li>
+          <li>進場門檻低——不需古典音樂背景，IP 本身即行銷素材</li>
+          <li>家庭客群擴大——親子共賞的親和性顯著提升票房天花板</li>
+          <li>社群傳播效益高——動畫主題易製作視覺化素材</li>
+          <li>場次密集可複製——同節目全台巡迴攤平製作成本</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>狂美關鍵數字</h4>
+        <div class="kv-row"><span class="kv-key">兩廳院冠軍</span><span class="kv-val">2021–2023 連續三年</span></div>
+        <div class="kv-row"><span class="kv-key">主題系列</span><span class="kv-val">宮崎駿・迪士尼・新海誠</span></div>
+        <div class="kv-row"><span class="kv-key">歌手合作</span><span class="kv-val">梁文音・閻奕格・倪安東</span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card" style="flex:1">
+        <h4>對 KCWO 的雙重啟示</h4>
+        <ul>
+          <li>壓力面——觀眾注意力與消費預算的排擠效應是真實存在的競爭壓力</li>
+          <li>機會面——在特定場合（校園推廣、親子場次）適度引入台灣本土 IP 元素，可降低新觀眾接觸門檻</li>
+          <li>關鍵區別——KCWO 的「精緻管樂、社會責任」定位是狂美難以複製的信任資產</li>
+        </ul>
+      </div>
+      <div class="insight">
+        <p>「觀眾老化」論述在台灣管樂場域缺乏現場依據。更精確的命題是：<strong>如何將因 IP 或教育場次入場的新觀眾，轉化為對管樂本身具有長期認同的穩定支持者？</strong></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 11 — SWOT
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 2 · SWOT 分析</div>
+    <h3>KCWO SWOT 矩陣</h3>
+  </div>
+  <div class="swot-grid" style="height:calc(100% - 75px)">
+    <div class="swot-cell sw-s">
+      <h4>優勢 Strengths</h4>
+      <ul>
+        <li>民間自組，決策靈活、反應效率高</li>
+        <li>連續多年 Taiwan Top 品牌認證</li>
+        <li>「精緻管樂、生活品味」品牌識別清晰</li>
+        <li>教育業務兼顧社會責任</li>
+        <li>多元節目類型涵蓋不同受眾</li>
+        <li>線上教學平台延伸觸及</li>
+      </ul>
+    </div>
+    <div class="swot-cell sw-w">
+      <h4>劣勢 Weaknesses</h4>
+      <ul>
+        <li>預算規模受限，財務自給壓力高</li>
+        <li>無固定演出場館，場地成本高</li>
+        <li>成員多為兼職教師，排練協調困難</li>
+        <li>全國品牌能見度有限</li>
+        <li>缺乏制度化企業贊助結構</li>
+      </ul>
+    </div>
+    <div class="swot-cell sw-o">
+      <h4>機會 Opportunities</h4>
+      <ul>
+        <li>文化平權政策持續推動</li>
+        <li>青年文化幣擴大年輕族群購票</li>
+        <li>衛武營提升南部整體藝文環境</li>
+        <li>校園外聘演出場次需求穩定</li>
+        <li>IP 主題音樂會市場成熟，合作切入點明確</li>
+        <li>線上數位內容市場潛力大</li>
+      </ul>
+    </div>
+    <div class="swot-cell sw-t">
+      <h4>威脅 Threats</h4>
+      <ul>
+        <li>國藝會補助競爭激烈，行政負擔重</li>
+        <li>狂美密集巡演排擠高雄觀眾預算</li>
+        <li>公立樂團資源優勢明顯</li>
+        <li>娛樂化節目偏好壓縮精緻演出市場</li>
+        <li>南部人口結構變化，長期市場天花板</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 12 — STEP 3 SECTION
+══════════════════════════════════════ -->
+<div class="slide s-section">
+  <div>
+    <div class="step-badge">Step 3</div>
+    <h2>策略性方向<br>Strategic Directions</h2>
+    <div class="desc">從現況出發，KCWO 應朝向哪四條主軸轉型？</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 13 — STRATEGIC DIRECTIONS
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 3 · 策略性方向</div>
+    <h3>四條策略主軸</h3>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2%;height:calc(100% - 75px)">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:28px;height:28px;border-radius:50%;background:#E6F1FB;color:#0C447C;font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div>
+        <h4 style="margin:0">從地域性朝向全國能見度</h4>
+      </div>
+      <p>品牌在地認知度穩固，但全國市場存在感有限。需主動開拓北中部場次、參與跨城市藝術節，並強化線上媒體曝光。Taiwan Top 認證提供制度性背書，仍需配套行動落地。</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:28px;height:28px;border-radius:50%;background:#E1F5EE;color:#085041;font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</div>
+        <h4 style="margin:0">從單一演出朝向教育型社會樂團</h4>
+      </div>
+      <p>扎根、腳印、翻轉三大計畫已建立差異化基礎，是對商業競爭者最清晰的對比軸線。需進一步系統化，形成可量化的社會影響力指標，有助吸引企業贊助與補助資源。</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:28px;height:28px;border-radius:50%;background:#FAEEDA;color:#633806;font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0">3</div>
+        <h4 style="margin:0">從補助依賴朝向多元收入</h4>
+      </div>
+      <p>現行補助加票房結構在穩定性上有限制。主題式節目包裝、自製專輯版稅、合作演出共製，以及制度化企業贊助方案，均是可開發的多元收入來源。</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:28px;height:28px;border-radius:50%;background:#FAECE7;color:#712B13;font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0">4</div>
+        <h4 style="margin:0">從實體演出延伸至數位平台</h4>
+      </div>
+      <p>「藝術教育 ON LINE」是數位轉型起點，但目前以免費學習為主，尚未商業化。建立具識別度的數位內容品牌，是強化長尾收益與觀眾黏著度的潛在路徑。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 14 — STEP 4 SECTION
+══════════════════════════════════════ -->
+<div class="slide s-section">
+  <div>
+    <div class="step-badge">Step 4</div>
+    <h2>意外與限制<br>Contingencies / Constraints</h2>
+    <div class="desc">哪些結構性因素構成 KCWO 策略執行的現實邊界？</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 15 — CONSTRAINTS
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 4 · 意外與限制</div>
+    <h3>六項結構性限制</h3>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:2%;height:calc(100% - 75px)">
+    <div class="card">
+      <div class="tag tag-red">財務</div>
+      <h4>財務脆弱性</h4>
+      <p>完全自給自足，無政府常態預算。補助評鑑結果與票房表現的任一波動均可能影響年度運營計畫。</p>
+    </div>
+    <div class="card">
+      <div class="tag tag-red">場館</div>
+      <h4>場館不穩定</h4>
+      <p>缺乏固定演出場館，場地租借成本直接壓縮製作預算，亦使觀眾難以建立「固定場所」的品牌聯想。</p>
+    </div>
+    <div class="card">
+      <div class="tag tag-amber">人力</div>
+      <h4>人力協調限制</h4>
+      <p>成員多為兼職教師，本職工作與排練時間衝突，大型或高密度演出檔期規劃難度高。</p>
+    </div>
+    <div class="card">
+      <div class="tag tag-amber">行政</div>
+      <h4>補助評鑑壓力</h4>
+      <p>Taiwan Top 每年重新評鑑，行政文件準備耗用大量人力，是組織規模有限的民間團體的隱性成本。</p>
+    </div>
+    <div class="card">
+      <div class="tag tag-blue">版權</div>
+      <h4>IP 版權門檻</h4>
+      <p>若欲導入動畫 IP 主題音樂會，版權授權費用與程序是重要的事前成本，可能形成財務門檻。</p>
+    </div>
+    <div class="card">
+      <div class="tag tag-blue">地域</div>
+      <h4>南部市場天花板</h4>
+      <p>高雄在地市場雖為根基，但規模有其上限。若不積極拓展外地場次與數位受眾，長期成長受限。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 16 — STEP 5 SECTION
+══════════════════════════════════════ -->
+<div class="slide s-section">
+  <div>
+    <div class="step-badge">Step 5</div>
+    <h2>策略性議題<br>Strategic Issues</h2>
+    <div class="desc">KCWO 當前最值得優先處理的五個核心問題</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 17 — STRATEGIC ISSUES
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 5 · 策略性議題</div>
+    <h3>五大核心議題</h3>
+  </div>
+  <div class="two-col">
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card">
+        <div style="font-size:11px;color:#D85A30;font-weight:500;margin-bottom:6px">議題 01</div>
+        <h4>精緻定位 vs. 大眾化路線的張力</h4>
+        <p>動畫主題音樂會的市場示範效應下，KCWO 需要更清晰地界定「精緻管樂」定位的實際邊界——哪些形式是可借鑑的工具，哪些是需要守護的核心價值？</p>
+      </div>
+      <div class="card">
+        <div style="font-size:11px;color:#D85A30;font-weight:500;margin-bottom:6px">議題 02</div>
+        <h4>教育業務的規模化與可持續性</h4>
+        <p>如何在不稀釋演出品質的前提下擴大教育場次規模，並將社會影響力轉化為可向贊助方呈現的成果指標？</p>
+      </div>
+      <div class="card">
+        <div style="font-size:11px;color:#D85A30;font-weight:500;margin-bottom:6px">議題 03</div>
+        <h4>全國能見度的提升路徑</h4>
+        <p>北中部場次的拓展需要對應的行銷資源與網絡建立，在資源有限的條件下，如何評估擴張的優先順序與節奏？</p>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card">
+        <div style="font-size:11px;color:#D85A30;font-weight:500;margin-bottom:6px">議題 04</div>
+        <h4>新觀眾的深化問題</h4>
+        <p>如何將因特定主題或教育場次入場的新觀眾，轉化為對管樂藝術本身具有長期認同的穩定支持者？這是觀眾發展策略的核心命題。</p>
+      </div>
+      <div class="card">
+        <div style="font-size:11px;color:#D85A30;font-weight:500;margin-bottom:6px">議題 05</div>
+        <h4>財務結構的多元化</h4>
+        <p>現行補助加票房的收入結構存在風險集中問題。如何建立企業贊助體系、開發數位收益及跨界合作收入，是財務韌性提升的關鍵。</p>
+      </div>
+      <div class="insight">
+        <p>五個議題彼此相互牽連——<strong>財務多元化</strong>為<strong>全國擴張</strong>創造條件，<strong>觀眾深化</strong>回饋<strong>精緻定位</strong>的長期說服力。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 18 — STEP 6 SECTION
+══════════════════════════════════════ -->
+<div class="slide s-section">
+  <div>
+    <div class="step-badge">Step 6</div>
+    <h2>策略性行動<br>Strategic Actions</h2>
+    <div class="desc">六項具體方向，從品牌強化到數位轉型</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 19 — STRATEGIC ACTIONS (1-3)
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 6 · 策略性行動</div>
+    <h3>行動方向 1–3</h3>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:2%;height:calc(100% - 75px)">
+    <div class="card">
+      <div style="font-size:22px;font-weight:500;color:#E8E5E0;margin-bottom:8px">01</div>
+      <h4>品牌定位強化與差異化</h4>
+      <p>透過節目冊、官網與社群，系統性傳達「民間發起的社會樂團」品牌敘事。這是公立樂團難以複製的靈活性，也是純商業競爭者不易取代的信任基礎，是最值得主動投資的品牌資產。</p>
+    </div>
+    <div class="card">
+      <div style="font-size:22px;font-weight:500;color:#E8E5E0;margin-bottom:8px">02</div>
+      <h4>教育業務深化與系統化</h4>
+      <p>將音樂翻轉計畫從前鎮逐步擴展，建立可量化的社會影響力報告。扎根音樂會與腳印計畫建立標準化執行流程，降低每次準備成本，提升規模化可行性。</p>
+    </div>
+    <div class="card">
+      <div style="font-size:22px;font-weight:500;color:#E8E5E0;margin-bottom:8px">03</div>
+      <h4>多元節目策略——平衡精緻與可及性</h4>
+      <p>在維護藝術性定期演出核心地位的同時，在校園場次或親子場合中考慮引入台灣本土音樂故事、文化 IP 等輕量化包裝，降低特定族群進場門檻，形成觀眾培育路徑。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 20 — STRATEGIC ACTIONS (4-6)
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">Step 6 · 策略性行動</div>
+    <h3>行動方向 4–6</h3>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:2%;height:calc(100% - 75px)">
+    <div class="card">
+      <div style="font-size:22px;font-weight:500;color:#E8E5E0;margin-bottom:8px">04</div>
+      <h4>觀眾發展策略</h4>
+      <p>建立觀眾資料庫與回訪機制，追蹤不同入場管道觀眾的後續參與行為。善用青年文化幣，設計針對 18–35 歲族群的入場優惠，降低首次入場決策門檻，並追蹤轉化為長期支持者的比例。</p>
+    </div>
+    <div class="card">
+      <div style="font-size:22px;font-weight:500;color:#E8E5E0;margin-bottom:8px">05</div>
+      <h4>財務多元化行動</h4>
+      <p>建立分級企業贊助方案（節目冊列名、優先購票、場館冠名）。評估自製數位內容的付費化可能，如線上大師課、管樂學習訂閱計畫，開拓與演出場次無關的長尾收益。</p>
+    </div>
+    <div class="card">
+      <div style="font-size:22px;font-weight:500;color:#E8E5E0;margin-bottom:8px">06</div>
+      <h4>數位行銷與社群經營</h4>
+      <p>加強 YouTube、IG、Facebook 的更新頻率，以演出花絮、幕後製作、音樂家訪談建立樂迷情感連結。善用 Reels 與 Shorts 等短影音格式擴大觸及非傳統藝文族群。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SLIDE 21 — CONCLUSION
+══════════════════════════════════════ -->
+<div class="slide s-content">
+  <div class="slide-header">
+    <div class="slide-tag">結論</div>
+    <h3>KCWO 的策略核心資產與未來命題</h3>
+  </div>
+  <div class="two-col">
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="card" style="flex:1">
+        <h4>已建立的核心優勢</h4>
+        <ul>
+          <li>清晰的品牌識別——「精緻管樂、生活品味」定位一致</li>
+          <li>連續獲 Taiwan Top 認證，市場制度性確認藝術價值</li>
+          <li>演出品質、教育推廣、社會責任三維度均有具體成果</li>
+          <li>在地情感連結是外來競爭者難以取代的信任基礎</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>競爭現實</h4>
+        <ul>
+          <li>狂美動畫音樂會——商業化模式形成市場示範與壓力</li>
+          <li>公立樂團——場館與預算的結構性優勢明顯</li>
+          <li>財務脆弱性——是四個樂團中風險集中度最高的位置</li>
+        </ul>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:3%">
+      <div class="insight" style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px">
+        <p><strong>最具競爭力的核心資產</strong>是「民間發起的社會樂團」定位——既有專業演奏的藝術底氣，又有深入偏鄉教育的社會責任感。</p>
+        <p>這是公立樂團難以複製的靈活性，也是純商業競爭者不易取代的信任基礎。</p>
+        <p><strong>下一階段的核心命題：</strong>如何將此一定位轉化為清晰可見的品牌敘事，進而吸引贊助、觀眾與政策資源的共鳴。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- NAVIGATION -->
+<div class="nav">
+  <div class="nav-left">
+    <span class="nav-title">高雄市管樂團 策略管理研究</span>
+    <span class="nav-counter" id="counter">1 / 21</span>
+  </div>
+  <div class="nav-btns">
+    <button id="btnPrev" onclick="go(-1)" disabled>← 上一張</button>
+    <button id="btnNext" onclick="go(1)">下一張 →</button>
+  </div>
+</div>
+</div>
+
+<script>
+let cur = 0;
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+const prog = document.getElementById('prog');
+const counter = document.getElementById('counter');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+
+function show(n) {
+  slides[cur].classList.remove('active');
+  cur = Math.max(0, Math.min(n, total - 1));
+  slides[cur].classList.add('active');
+  prog.style.width = ((cur + 1) / total * 100).toFixed(1) + '%';
+  counter.textContent = (cur + 1) + ' / ' + total;
+  btnPrev.disabled = cur === 0;
+  btnNext.disabled = cur === total - 1;
+  if (cur === 7) initFundChart();
+}
+function go(d) { show(cur + d); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(-1);
+});
+
+let fundDone = false;
+function initFundChart() {
+  if (fundDone) return;
+  fundDone = true;
+  const ctx = document.getElementById('fundChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['高市交 KSO','長榮 ESO','狂美','KCWO'],
+      datasets: [
+        { label: '政府預算', data: [75,0,0,0], backgroundColor: '#185FA5' },
+        { label: '財團基金會', data: [0,90,0,0], backgroundColor: '#0F6E56' },
+        { label: '票房收入', data: [10,5,65,40], backgroundColor: '#BA7517' },
+        { label: '社會捐款', data: [3,3,2,15], backgroundColor: '#993C1D' },
+        { label: '國藝會補助', data: [5,2,15,30], backgroundColor: '#888780' },
+        { label: '合作演出', data: [7,0,18,15], backgroundColor: '#7F77DD' },
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.parsed.x}%` } }
+      },
+      scales: {
+        x: { stacked: true, max: 100, ticks: { callback: v => v + '%', color: '#888', font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
+        y: { stacked: true, ticks: { color: '#555', font: { size: 12 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+show(0);
+</script>
+</body>
+</html>
